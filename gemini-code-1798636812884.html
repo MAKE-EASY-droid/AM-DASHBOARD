@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arogya Mitra Desk — MJPJAY / PM-JAY Patient Data & Bed Sheet Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root { --font-scale: 1; }
+    html {
+      font-size: calc(15px * var(--font-scale));
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    h1, h2, h3, .font-display { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; }
+    body {
+      background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .am-hero-gradient { background: linear-gradient(125deg, #0f172a 0%, #1e1b4b 48%, #312e81 100%); }
+    .am-stat-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+    .am-stat-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 28px -8px rgba(15, 23, 42, 0.1);
+      border-color: #cbd5e1;
+    }
+    .am-stat-card.active-card {
+      border: 2px solid #4f46e5;
+      box-shadow: 0 12px 24px -6px rgba(79, 70, 229, 0.2);
+      background: linear-gradient(180deg, #ffffff 0%, #eef2ff 100%);
+    }
+    .am-floating-add {
+      position: fixed;
+      right: 18px;
+      bottom: 24px;
+      z-index: 40;
+      background: linear-gradient(135deg, #4f46e5 0%, #6d28d9 100%);
+      box-shadow: 0 12px 28px -4px rgba(79, 70, 229, 0.45);
+      transition: all 0.2s ease;
+    }
+    .am-floating-add:hover { transform: translateY(-2px) scale(1.02); }
+    .excel-grid-table { border-collapse: collapse; width: 100%; font-size: 12px; background: #ffffff; }
+    .excel-grid-table th, .excel-grid-table td { border: 1px solid #334155; padding: 6px 8px; vertical-align: middle; }
+    .peach-header th { background-color: #FCE4D6; color: #000000; font-weight: 700; text-align: center; line-height: 1.25; font-size: 11.5px; }
+    .archive-header th { background-color: #0f172a; color: #ffffff; font-weight: 700; text-align: center; line-height: 1.25; font-size: 11.5px; }
+    .navy-banner { background-color: #1F4E78; color: #ffffff; font-weight: 800; text-align: center; letter-spacing: 0.03em; }
+    .navy-sub-banner { background-color: #D9E1F2; color: #0f172a; font-weight: 700; font-size: 11.5px; }
+    .navy-header th { background-color: #1F4E78; color: #ffffff; font-weight: 700; text-align: center; font-size: 11.5px; letter-spacing: 0.02em; }
+    .cell-editable { background: transparent; border: 1px dashed transparent; border-radius: 4px; padding: 2px 4px; width: 100%; font-size: inherit; color: inherit; }
+    .cell-editable:hover { border-color: #94a3b8; background-color: #f8fafc; }
+    .cell-editable:focus { outline: none; border-color: #4f46e5; background-color: #eef2ff; }
+    [contenteditable="true"].inline-cell { outline: none; border-radius: 4px; padding: 2px 4px; min-height: 20px; }
+    [contenteditable="true"].inline-cell:hover { background-color: #f8fafc; box-shadow: inset 0 0 0 1px #cbd5e1; }
+    [contenteditable="true"].inline-cell:focus { background-color: #eef2ff; box-shadow: inset 0 0 0 1.5px #4f46e5; }
+    .row-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 25px; height: 25px; border-radius: 6px; }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm; }
+      body { background: #ffffff !important; }
+      .no-print, .no-print-col { display: none !important; }
+      .print-only-container { box-shadow: none !important; border: none !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .overflow-x-auto { overflow: visible !important; }
+      .excel-grid-table { font-size: 9.5px !important; }
+      .excel-grid-table th, .excel-grid-table td { border: 1px solid #000000 !important; padding: 4px 5px !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 1. TOP BAR ==================== -->
+  <header class="am-hero-gradient text-white shadow-lg no-print sticky top-0 z-30 border-b border-white/10">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-3-3v6m-7 4h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">Arogya Mitra Patient Command Desk</h1>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Archive Vault: <strong id="archive-saved-count">0</strong>
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs text-indigo-200 mt-0.5">
+            <span id="subheader-hospital-banner" class="font-semibold text-white/95 uppercase">
+              MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI ( HOSP27P116476 ) - NAGPUR
+            </span>
+            <button onclick="toggleSettingsModal(true)" class="text-amber-300 hover:text-amber-200 underline font-semibold text-[11px]">[Edit Hospital / ARM]</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <select id="scheme-selector" onchange="onSchemeChange(this.value)" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-slate-900 bg-amber-300 hover:bg-amber-200 shadow-sm cursor-pointer">
+          <option value="MJPJAY" selected>Scheme: MJPJAY</option>
+          <option value="PM-JAY">Scheme: PM-JAY</option>
+          <option value="PM-RAHAT">Scheme: PM-RAHAT</option>
+        </select>
+
+        <button onclick="toggleHbpCatalogDrawer(true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-white/10 hover:bg-white/20 text-white border border-white/15 transition">
+          HBP 2025-MH Rates
+        </button>
+
+        <div class="hidden sm:flex items-center bg-white/10 rounded-xl p-0.5 border border-white/15">
+          <button onclick="changeFontScale(0.06)" class="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded-lg">A+</button>
+          <button onclick="resetFontScale()" class="px-2 py-1 text-xs font-semibold hover:bg-white/15 rounded-lg">A</button>
+          <button onclick="changeFontScale(-0.06)" class="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded-lg">A-</button>
+        </div>
+
+        <button onclick="toggleAiDrawer(true)" class="relative p-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 transition">
+          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span id="audit-badge-count" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+
+        <button onclick="toggleSettingsModal(true)" class="flex items-center gap-2.5 bg-white/10 hover:bg-white/20 border border-white/15 px-3 py-1.5 rounded-xl transition text-left">
+          <div class="w-8 h-8 rounded-lg bg-indigo-500 text-white font-extrabold text-xs flex items-center justify-center">AM</div>
+          <div class="leading-tight">
+            <div id="header-user-name" class="text-xs font-bold text-white">MAYUR MASRAM</div>
+            <div class="text-[10px] text-indigo-200">Arogya Mitra • <span id="subheader-emp-id">27128_NPY</span></div>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <button onclick="openAddPatientModalForActiveSheet()" class="am-floating-add text-white px-5 py-3 rounded-full font-extrabold text-xs tracking-wide flex items-center gap-2 no-print">
+    <span>+ Add Patient Record</span>
+  </button>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-3 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== 2. UPLOAD & RECONCILIATION ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 no-print">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">Daily Ward Routine</span>
+            <span class="text-xs text-slate-500 font-medium">Report Date: <strong id="subheader-report-date" class="text-slate-900">02.12.2026</strong></span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Upload TMS Under-Treatment Files & Reconcile Ward Census</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Discharged patients are automatically appended, deduplicated, and sanitized into your persistent Discharge Archive.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button onclick="loadSampleDataset()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200 hover:bg-amber-100 transition">Load Sample Data</button>
+          <button onclick="reprocessData(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">Re-Sync Census</button>
+          <button onclick="exportAllSheetsWorkbook()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">Download All Sheets (.XLSX)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-4">
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border-2 border-dashed border-rose-200 bg-rose-50/40 hover:bg-rose-50 hover:border-rose-400 cursor-pointer transition">
+          <input type="file" id="old-file-input" accept=".csv,.xlsx,.xls,.txt" class="hidden" onchange="handleFileUpload(event, 'old')" />
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-extrabold text-sm shrink-0">01</div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-rose-900 uppercase tracking-wide">Previous Day File (Yesterday's Under Treatment)</div>
+              <div id="old-file-label" class="text-xs text-slate-600 font-medium truncate mt-0.5">Click to upload Under_Treatment_01... (.csv / .xlsx)</div>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-lg bg-white text-rose-700 border border-rose-200 text-xs font-bold shrink-0">Browse</span>
+        </label>
+
+        <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border-2 border-dashed border-emerald-200 bg-emerald-50/40 hover:bg-emerald-50 hover:border-emerald-400 cursor-pointer transition">
+          <input type="file" id="new-file-input" accept=".csv,.xlsx,.xls,.txt" class="hidden" onchange="handleFileUpload(event, 'new')" />
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-sm shrink-0">02</div>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-emerald-900 uppercase tracking-wide">Current Day File (Today's Under Treatment)</div>
+              <div id="new-file-label" class="text-xs text-slate-600 font-medium truncate mt-0.5">Click to upload 02.12.2026.csv / .xlsx</div>
+            </div>
+          </div>
+          <span class="px-3 py-1.5 rounded-lg bg-white text-emerald-700 border border-emerald-200 text-xs font-bold shrink-0">Browse</span>
+        </label>
+      </div>
+    </section>
+
+    <!-- ==================== 3. KPI CARDS ==================== -->
+    <section id="kpi-section" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3 no-print">
+      <div onclick="selectSheetTab('onbed')" id="card-onbed" class="am-stat-card active-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-700">On-Bed Ward</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-onbed-count" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span id="kpi-onbed-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Active Bed</span>
+          <button onclick="event.stopPropagation(); exportSingleSheet('onbed')" class="text-[11px] font-bold text-blue-700 hover:underline">Export ↓</button>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('new_admission')" id="card-new_admission" class="am-stat-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">New Admitted</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-new-count" class="text-2xl font-extrabold text-emerald-700">0</span>
+            <span id="kpi-new-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Today's Intake</span>
+          <button onclick="event.stopPropagation(); exportSingleSheet('new_admission')" class="text-[11px] font-bold text-emerald-700 hover:underline">Export ↓</button>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('discharge')" id="card-discharge" class="am-stat-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Discharged</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-discharge-count" class="text-2xl font-extrabold text-rose-700">0</span>
+            <span id="kpi-discharge-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Daily Diff</span>
+          <button onclick="event.stopPropagation(); exportSingleSheet('discharge')" class="text-[11px] font-bold text-rose-700 hover:underline">Export ↓</button>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('archive')" id="card-archive" class="am-stat-card p-3.5 flex flex-col justify-between bg-slate-900/5 border-slate-300">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-900">Archive Vault</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-archive-count" class="text-2xl font-extrabold text-slate-950">0</span>
+            <span id="kpi-archive-amt" class="text-[11px] font-bold text-slate-600">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-200">
+          <span class="text-[11px] font-semibold text-slate-600">Saved History</span>
+          <button onclick="event.stopPropagation(); exportFullArchiveWorkbook()" class="text-[11px] font-extrabold text-slate-900 hover:underline">Full .XLSX ↓</button>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('onbed'); setCaseTypeFilter('ALL')" class="am-stat-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Continued Care</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-continued-count" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span id="kpi-continued-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Retained</span>
+          <span class="text-[11px] font-bold text-teal-700">In Ward</span>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('onbed'); setCaseTypeFilter('SURGICAL')" class="am-stat-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-amber-700">Surgical / OT</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-surgical-count" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span id="kpi-surgical-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Filter OT</span>
+          <span class="text-[11px] font-bold text-amber-700">Surgical</span>
+        </div>
+      </div>
+
+      <div onclick="selectSheetTab('onbed'); setCaseTypeFilter('MEDICAL')" class="am-stat-card p-3.5 flex flex-col justify-between">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-purple-700">Medical Ward</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-medical-count" class="text-2xl font-extrabold text-slate-900">0</span>
+            <span id="kpi-medical-amt" class="text-[11px] font-bold text-slate-500">₹0</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-slate-100">
+          <span class="text-[11px] font-semibold text-slate-500">Filter Med</span>
+          <span class="text-[11px] font-bold text-purple-700">Medical</span>
+        </div>
+      </div>
+
+      <div onclick="toggleAiDrawer(true)" class="am-stat-card p-3.5 flex flex-col justify-between bg-gradient-to-br from-indigo-50/80 to-white border-indigo-200">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700">Ward Audit AI</span>
+          <div class="flex items-baseline gap-2 mt-1">
+            <span id="kpi-audit-count" class="text-2xl font-extrabold text-indigo-700">0</span>
+            <span class="text-[11px] font-bold text-indigo-600">Alerts</span>
+          </div>
+        </div>
+        <div class="flex items-center justify-between mt-3 pt-2 border-t border-indigo-100">
+          <span class="text-[11px] font-semibold text-indigo-700">Re-admit Check</span>
+          <span class="text-[11px] font-extrabold text-indigo-700">Inspect →</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. SEARCH & FILTER BAR ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 no-print">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+        <div class="md:col-span-4">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Search Beneficiary / Reg ID / Speciality / Procedure</label>
+          <input type="text" id="filter-search-input" oninput="renderActiveSheet()" placeholder="Type patient name, 202611..., Cardiology, CABG..." class="w-full px-3 py-2 text-xs font-medium border border-slate-300 rounded-xl focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="md:col-span-4 flex items-center gap-2">
+          <div class="flex-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>From Date</span>
+              <button onclick="clearDateFilters()" class="text-indigo-600 hover:underline">Clear</button>
+            </div>
+            <input type="date" id="filter-date-from" onchange="renderActiveSheet()" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl" />
+          </div>
+          <div class="flex-1">
+            <div class="flex justify-between text-[11px] font-bold text-slate-500 mb-1">
+              <span>To Date</span>
+              <button onclick="clearDateFilters()" class="text-indigo-600 hover:underline">Clear</button>
+            </div>
+            <input type="date" id="filter-date-to" onchange="renderActiveSheet()" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Discharge Month</label>
+          <select id="filter-archive-month" onchange="renderActiveSheet()" class="w-full px-2.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white">
+            <option value="ALL">All Months</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Treatment Type</label>
+          <select id="filter-case-type" onchange="renderActiveSheet()" class="w-full px-2.5 py-2 text-xs font-semibold border border-slate-300 rounded-xl bg-white">
+            <option value="ALL">All Cases</option>
+            <option value="SURGICAL">Surgical / OT</option>
+            <option value="MEDICAL">Medical / Therapy</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex flex-wrap items-center gap-1.5" id="category-pills-container"></div>
+        <div class="flex flex-wrap items-center gap-3 text-xs">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-rose-50 text-rose-900 border border-rose-200 px-3 py-1.5 rounded-xl font-semibold">
+            <input type="checkbox" id="toggle-exclude-hd" checked onchange="reprocessData(false)" class="rounded text-rose-600" />
+            <span>Auto-Exclude Chronic Haemodialysis</span>
+            <span id="excluded-hd-badge" class="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-rose-200 text-rose-900 font-extrabold">0 HD</span>
+          </label>
+          <button onclick="resetAllFilters()" class="text-xs font-bold text-indigo-600 hover:underline">Reset All</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. MAIN REGISTER WORKSPACE ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden print-only-container">
+      <div class="bg-slate-50/90 border-b border-slate-200 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-200/75 p-1 rounded-xl">
+          <button onclick="selectSheetTab('onbed')" id="tab-btn-onbed" class="px-3.5 py-2 rounded-lg text-xs font-extrabold transition flex items-center gap-2 bg-white text-[#1F4E78] shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#1F4E78]"></span> On Bed Register
+            <span id="tab-badge-onbed" class="px-2 py-0.5 rounded-full text-[10px] bg-blue-100 text-blue-900">0</span>
+          </button>
+          <button onclick="selectSheetTab('new_admission')" id="tab-btn-new_admission" class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-700 hover:bg-white/60">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> New Admissions
+            <span id="tab-badge-new_admission" class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-100 text-emerald-800">0</span>
+          </button>
+          <button onclick="selectSheetTab('discharge')" id="tab-btn-discharge" class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-700 hover:bg-white/60">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Discharge Register
+            <span id="tab-badge-discharge" class="px-2 py-0.5 rounded-full text-[10px] bg-rose-100 text-rose-800">0</span>
+          </button>
+          <button onclick="selectSheetTab('archive')" id="tab-btn-archive" class="px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 text-slate-700 hover:bg-white/60">
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-900"></span> Discharge Archive
+            <span id="tab-badge-archive" class="px-2 py-0.5 rounded-full text-[10px] bg-slate-900 text-white">0</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openAddPatientModalForActiveSheet()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">+ Add Patient</button>
+          <button onclick="addQuickBlankRow()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">+ Blank Row</button>
+          <button id="bulk-delete-btn" onclick="deleteSelectedRows()" class="hidden px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">
+            <span id="bulk-delete-label">Delete Selected (0)</span>
+          </button>
+          <button onclick="copyWhatsAppSummary()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">WhatsApp Report</button>
+          <button onclick="exportCurrentActiveSheet()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white">
+            <span id="export-current-btn-label">Export On Bed (.XLSX)</span>
+          </button>
+          <button onclick="window.print()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white">Print Sheet</button>
+        </div>
+      </div>
+
+      <!-- Archive Toolbar -->
+      <div id="archive-toolbar" class="hidden bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs no-print">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-extrabold uppercase tracking-wider text-amber-300 text-[11px]">Discharge Archive Controls:</span>
+          <select id="filter-archive-charged" onchange="renderActiveSheet()" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-700 text-white text-xs font-semibold">
+            <option value="ALL">Charged Status: All</option>
+            <option value="NIL">NIL Only</option>
+            <option value="YES">YES Only</option>
+          </select>
+          <span class="text-slate-300 text-[11px]">Saved in browser storage (deduplicated & sanitized)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportFullArchiveWorkbook()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Download Full Archive (.XLSX)</button>
+          <button onclick="exportArchiveJsonBackup()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs">Backup JSON</button>
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs cursor-pointer">
+            Import JSON <input type="file" accept=".json" class="hidden" onchange="importArchiveJsonBackup(event)" />
+          </label>
+          <button onclick="clearDischargeArchive()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs">Clear Archive</button>
+        </div>
+      </div>
+
+      <!-- Metadata Bar -->
+      <div class="bg-indigo-50/50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center gap-3 text-xs no-print">
+        <span class="font-extrabold text-indigo-900 uppercase tracking-wider text-[11px]">Sheet Stamp:</span>
+        <label class="flex items-center gap-1.5">Date: <input type="text" id="meta-report-date" value="02.12.2026" onchange="updateMetadataFromBar()" class="w-24 px-2 py-1 border border-slate-300 rounded-lg bg-white font-bold" /></label>
+        <label class="flex items-center gap-1.5">Hospital: <input type="text" id="meta-hospital-name" value="Maya hospital & Research institute ,Butibori" onchange="updateMetadataFromBar()" class="w-56 px-2 py-1 border border-slate-300 rounded-lg bg-white font-semibold" /></label>
+        <label class="flex items-center gap-1.5">ID: <input type="text" id="meta-hospital-id" value="HOSP27P116476" onchange="updateMetadataFromBar()" class="w-32 px-2 py-1 border border-slate-300 rounded-lg bg-white font-mono font-semibold" /></label>
+        <label class="flex items-center gap-1.5">District: <input type="text" id="meta-district" value="NAGPUR" onchange="updateMetadataFromBar()" class="w-24 px-2 py-1 border border-slate-300 rounded-lg bg-white font-semibold" /></label>
+        <label class="flex items-center gap-1.5">ARM: <input type="text" id="meta-arm-name" value="MAYUR MASRAM" onchange="updateMetadataFromBar()" class="w-32 px-2 py-1 border border-slate-300 rounded-lg bg-white font-semibold" /></label>
+        <label class="flex items-center gap-1.5">EMP ID: <input type="text" id="meta-emp-id" value="27128_NPY" onchange="updateMetadataFromBar()" class="w-24 px-2 py-1 border border-slate-300 rounded-lg bg-white font-mono font-semibold" /></label>
+        <label class="inline-flex items-center gap-1.5 ml-auto cursor-pointer select-none text-slate-700 font-semibold">
+          <input type="checkbox" id="toggle-blank-arm-onbed" checked onchange="renderActiveSheet()" class="rounded text-indigo-600" />
+          <span>Leave ARM / Surgery / Sign blank for ward rounds</span>
+        </label>
+      </div>
+
+      <div class="p-3 sm:p-4 overflow-x-auto">
+        <div id="sheet-render-target"></div>
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 text-[11px] text-slate-500 flex flex-wrap justify-between items-center gap-2 no-print">
+        <span>Click any cell to edit inline, or <strong>🗑</strong> to delete (with 6s Undo).</span>
+        <span id="sheet-row-summary" class="font-bold text-slate-700">Showing 0 rows</span>
+      </div>
+    </section>
+
+    <!-- ==================== 6. DIRECTORY CARDS ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden no-print">
+      <div class="bg-slate-50 border-b border-slate-200 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">Beneficiary Quick-Card Directory</h3>
+          <p class="text-[11px] text-slate-500">Inspect status across Current / Previous day files</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="explorer-dataset-filter" onchange="renderPatientExplorer()" class="px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl bg-white">
+            <option value="NEW">Today's File Records</option>
+            <option value="OLD">Yesterday's File Records</option>
+          </select>
+          <button onclick="openAddPatientModalForActiveSheet()" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">+ Add Patient</button>
+        </div>
+      </div>
+      <div id="patient-explorer-grid" class="p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 max-h-[440px] overflow-y-auto"></div>
+    </section>
+  </main>
+
+  <!-- ==================== DRAWERS & MODALS ==================== -->
+  <div id="hbp-catalog-drawer" class="fixed inset-0 z-50 hidden no-print">
+    <div onclick="toggleHbpCatalogDrawer(false)" class="absolute inset-0 bg-slate-900/40"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-2xl bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+      <div class="px-5 py-4 am-hero-gradient text-white flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold">HBP 2025-MH Official Package & Tariff Finder</h3>
+          <p class="text-[11px] text-indigo-200">Search codes, rates & LOS</p>
+        </div>
+        <button onclick="toggleHbpCatalogDrawer(false)" class="p-1.5 rounded-lg hover:bg-white/20">✕</button>
+      </div>
+      <div class="p-4 border-b border-slate-200 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+        <input type="text" id="hbp-search-input" oninput="renderHbpCatalogList()" placeholder="Search procedure, code, CABG..." class="px-3 py-2 border border-slate-300 rounded-xl bg-white" />
+        <select id="hbp-speciality-filter" onchange="renderHbpCatalogList()" class="px-3 py-2 border border-slate-300 rounded-xl bg-white font-semibold"></select>
+      </div>
+      <div id="hbp-catalog-count" class="px-5 py-2 text-[11px] font-bold text-slate-500 bg-white border-b border-slate-100"></div>
+      <div id="hbp-catalog-list" class="flex-1 overflow-y-auto p-4 space-y-2.5 text-xs"></div>
+    </div>
+  </div>
+
+  <div id="ai-audit-drawer" class="fixed inset-0 z-50 hidden no-print">
+    <div onclick="toggleAiDrawer(false)" class="absolute inset-0 bg-slate-900/40"></div>
+    <div class="absolute right-0 top-0 bottom-0 w-full max-w-lg bg-white shadow-2xl border-l border-slate-200 flex flex-col">
+      <div class="px-5 py-4 am-hero-gradient text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Arogya Mitra Ward Audit Insights</h3>
+        <button onclick="toggleAiDrawer(false)" class="p-1.5 rounded-lg hover:bg-white/20">✕</button>
+      </div>
+      <div id="ai-audit-content" class="flex-1 overflow-y-auto p-5 space-y-4 text-xs"></div>
+      <div class="p-4 border-t border-slate-200 bg-slate-50 flex justify-between">
+        <button onclick="copyWhatsAppSummary()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold text-xs">Copy WhatsApp Census Report</button>
+        <button onclick="toggleAiDrawer(false)" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-semibold text-xs">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="new-patient-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div onclick="toggleNewPatientModal(false)" class="absolute inset-0 bg-slate-900/50"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 am-hero-gradient text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Register / Add Patient Entry</h3>
+        <button onclick="toggleNewPatientModal(false)">✕</button>
+      </div>
+      <form onsubmit="handleAddManualPatient(event)" class="p-5 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Target Register *</label>
+            <select id="manual-target-sheet" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl font-semibold">
+              <option value="onbed">On Bed + New Admission</option>
+              <option value="discharge">Discharge Sheet + Archive</option>
+              <option value="archive_only">Discharge Archive Only</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Registration ID *</label>
+            <input type="text" id="manual-reg-id" required class="w-full px-2.5 py-2 border border-slate-300 rounded-xl font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Beneficiary Name *</label>
+            <input type="text" id="manual-patient-name" required class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Patient District</label>
+            <input type="text" id="manual-patient-district" value="NAGPUR" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Speciality *</label>
+            <input type="text" id="manual-speciality" list="mjpjay-specialities-list" required class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+            <datalist id="mjpjay-specialities-list"></datalist>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Case Type</label>
+            <select id="manual-case-type" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl">
+              <option value="MEDICAL">MEDICAL</option>
+              <option value="SURGICAL">SURGICAL</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Surgery / Therapy / Procedure *</label>
+          <input type="text" id="manual-procedure" list="hbp-2025-procedures-list" oninput="onHbpProcedureSelect(this.value)" required class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+          <datalist id="hbp-2025-procedures-list"></datalist>
+          <div id="hbp-rate-hint" class="text-[11px] text-indigo-700 font-semibold mt-1">Select any HBP 2025-MH package to auto-fill rate.</div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Preauth / Actual Date</label>
+            <input type="text" id="manual-date" value="02/12/2026" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Package Amount (₹)</label>
+            <input type="number" id="manual-amount" value="0" class="w-full px-2.5 py-2 border border-slate-300 rounded-xl" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="toggleNewPatientModal(false)" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Save Patient</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div onclick="toggleSettingsModal(false)" class="absolute inset-0 bg-slate-900/50"></div>
+    <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+      <div class="px-5 py-3.5 am-hero-gradient text-white flex items-center justify-between">
+        <h3 class="text-sm font-extrabold">Arogya Mitra & Hospital Settings</h3>
+        <button onclick="toggleSettingsModal(false)">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div><label class="block font-bold mb-1">Arogya Mitra Name</label><input type="text" id="set-user-name" value="MAYUR MASRAM" class="w-full px-3 py-2 border rounded-xl" /></div>
+        <div><label class="block font-bold mb-1">Hospital Banner Title</label><input type="text" id="set-banner-title" value="MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI ( HOSP27P116476 ) - NAGPUR" class="w-full px-3 py-2 border rounded-xl" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="block font-bold mb-1">Sheet Hospital Name</label><input type="text" id="set-sheet-hosp-name" value="Maya hospital & Research institute ,Butibori" class="w-full px-3 py-2 border rounded-xl" /></div>
+          <div><label class="block font-bold mb-1">Hospital ID</label><input type="text" id="set-sheet-hosp-id" value="HOSP27P116476" class="w-full px-3 py-2 border rounded-xl" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="block font-bold mb-1">District</label><input type="text" id="set-hosp-district" value="NAGPUR" class="w-full px-3 py-2 border rounded-xl" /></div>
+          <div><label class="block font-bold mb-1">ARM Name</label><input type="text" id="set-arm-name" value="MAYUR MASRAM" class="w-full px-3 py-2 border rounded-xl" /></div>
+          <div><label class="block font-bold mb-1">EMP ID</label><input type="text" id="set-emp-id" value="27128_NPY" class="w-full px-3 py-2 border rounded-xl" /></div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button onclick="toggleSettingsModal(false)" class="px-4 py-2 rounded-xl border font-semibold">Cancel</button>
+          <button onclick="saveSettingsModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-bold">Save Details</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 translate-y-2 no-print">
+    <div class="bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-slate-700 flex items-center gap-3">
+      <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span id="toast-text">Notification</span>
+      <button id="toast-undo-btn" onclick="undoLastDeletion()" class="hidden px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-extrabold text-[11px] uppercase">Undo Delete</button>
+    </div>
+  </div>
+
+  <script>
+    const ARCHIVE_STORAGE_KEY = 'mjpjay_discharge_archive_v1';
+
+    const MASTER_MJPJAY_CATEGORIES = [
+      'Cardiology', 'Cardio-thoracic & Vascular surgery', 'Critical Care', 'General Medicine',
+      'General Surgery', 'Medical Oncology', 'Nephrology And Urology', 'Neurosurgery',
+      'Obstetrics & Gynaecology', 'Ophthalmology', 'Orthopaedics', 'Otorhinolaryngology',
+      'Paediatric Medical management', 'Plastic and Reconstructive Surgery', 'Radiation Oncology',
+      'Surgical Oncology', 'Urology'
+    ];
+
+    const HBP_2025_MH_PACKAGES = [
+      { code: 'S400001', speciality: 'Cardio-thoracic & Vascular surgery', procedure: 'Coronary artery bypass grafting [CABG]', rate: 132000, caseType: 'SURGICAL', los: '7 Days' },
+      { code: 'S300101', speciality: 'Cardiology', procedure: 'PTCA inclusive of diagnostic angiogram', rate: 96000, caseType: 'SURGICAL', los: '3 Days' },
+      { code: 'S600112', speciality: 'Orthopaedics', procedure: 'Total Hip Replacement (Cemented / Uncemented)', rate: 84000, caseType: 'SURGICAL', los: '7 Days' },
+      { code: 'M100190', speciality: 'General Medicine', procedure: 'Acute ischemic stroke (ICU Care)', rate: 21600, caseType: 'MEDICAL', los: '5 Days' },
+      { code: 'M100501', speciality: 'Nephrology And Urology', procedure: 'Chronic Haemodialysis (Per Session / Cycle)', rate: 11500, caseType: 'MEDICAL', los: 'Day Care' }
+    ];
+
+    const state = {
+      fontScale: 1,
+      activeTab: 'onbed',
+      selectedCategory: 'ALL',
+      selectedRowKeys: new Set(),
+      lastDeletedSnapshot: null,
+      oldRows: [],
+      newRows: [],
+      dischargeList: [],
+      dischargeArchive: [],
+      newAdmissionList: [],
+      onBedList: [],
+      excludedHdFromOnBed: [],
+      auditInsights: [],
+      metadata: {
+        userName: 'MAYUR MASRAM',
+        bannerTitle: 'MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI ( HOSP27P116476 ) - NAGPUR',
+        hospitalName: 'Maya hospital & Research institute ,Butibori',
+        hospitalId: 'HOSP27P116476',
+        hospitalDistrict: 'NAGPUR',
+        defaultPatientDistrict: 'NAGPUR',
+        reportDate: '02.12.2026',
+        armName: 'MAYUR MASRAM',
+        empId: '27128_NPY'
+      }
+    };
+
+    const SAMPLE_OLD_CSV = `Registration ID^Program ID^Beneficiary Name^Case Type^Preauth Initiated Date^Speciality Code^Category Details^Procedure Code^Procedure Details^Hospital Name^Preauth Approved Amount
+2026111610007000^P3SRAQWLS^RAMKRUSHNA KHANGAR^SURGICAL^16/11/2026 10:15:00^S4^Cardio-thoracic & Vascular surgery|Cardio-thoracic & Vascular surgery^S400001^CABG^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^132000
+2026112410042240^P3SRAQWLS^Lalbahadur Nar Singh^MEDICAL^24/11/2026 12:25:17^M1^General Medicine|General Medicine^M100234^Acute exacerbation of COPD^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^12600
+2026112610047266^P3SRAQWLS^Shiv Prasad Patel^SURGICAL^26/11/2026 15:23:18^S4^Surgical Oncology|Surgical Oncology|Surgical Oncology|Surgical Oncology^S400001^CABG^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^132000`;
+
+    const SAMPLE_NEW_CSV = `Registration ID^Program ID^Beneficiary Name^Case Type^Preauth Initiated Date^Speciality Code^Category Details^Procedure Code^Procedure Details^Hospital Name^Preauth Approved Amount
+2026112610047266^P3SRAQWLS^Shiv Prasad Patel^SURGICAL^26/11/2026 15:23:18^S4^Surgical Oncology|Surgical Oncology|Surgical Oncology^S400001^CABG^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^132000
+2026120210008845^P3SRAQWLS^NIRBHAY SINGH BHILALA^SURGICAL^02/12/2026 10:12:00^S6^Orthopaedics|Plastic & reconstructive Surgery^S600112^Total Hip Replacement^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^84000
+2026120210009123^P3SRAQWLS^Kumari Bai^MEDICAL^02/12/2026 11:05:30^M1^Nephrology And Urology^M100501^Chronic Haemodialysis^MAYA HOSPITAL AND RESEARCH INSTITUTE BUTIBORI^11500`;
+
+    const generateRowUid = () => 'row_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36);
+    const escapeHtml = (str) => String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function sanitizeCategoryText(rawSpec, fallback = 'General Medicine') {
+      const raw = String(rawSpec ?? '').trim();
+      if (!raw) return fallback;
+
+      const parts = raw
+        .split('|')
+        .map((part) => part.replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+
+      if (!parts.length) return fallback;
+
+      const seen = new Set();
+      const uniqueParts = [];
+
+      for (const part of parts) {
+        const key = part.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          uniqueParts.push(part);
+        }
+      }
+
+      return uniqueParts.length === 1 ? uniqueParts[0] : uniqueParts.join(' | ');
+    }
+
+    function formatToDotDate(dateStr) {
+      if (!dateStr) return state.metadata.reportDate;
+      const m = String(dateStr).split(' ')[0].match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+      return m ? `${m[1].padStart(2,'0')}.${m[2].padStart(2,'0')}.${m[3].length===2?'20'+m[3]:m[3]}` : String(dateStr).split(' ')[0];
+    }
+    const formatToSlashDate = (d) => formatToDotDate(d).replace(/\./g, '/');
+    function parseToIsoDate(dateStr) {
+      const m = String(dateStr || '').split(' ')[0].match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+      return m ? `${m[3].length===2?'20'+m[3]:m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : '';
+    }
+    const isChronicHaemodialysisRecord = (r) => `${r.procedure||''} ${sanitizeCategoryText(r.speciality)}`.toLowerCase().includes('haemodialysis') || `${r.procedure||''} ${sanitizeCategoryText(r.speciality)}`.toLowerCase().includes('hemodialysis');
+
+    function getArchiveKey(row) {
+      return `${String(row.registrationId || '').trim()}__${formatToDotDate(row.dischargedDate || state.metadata.reportDate)}`;
+    }
+
+    function loadArchiveFromStorage() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(ARCHIVE_STORAGE_KEY) || '[]');
+        if (!Array.isArray(parsed)) return [];
+        const map = new Map();
+        parsed.forEach((raw) => {
+          const clean = normalizeRecordObject({
+            ...raw,
+            speciality: sanitizeCategoryText(raw.speciality)
+          });
+          if (!clean.registrationId) return;
+          const key = getArchiveKey(clean);
+          const prev = map.get(key);
+          map.set(key, { ...(prev || {}), ...clean, uid: prev?.uid || clean.uid });
+        });
+        const deduped = Array.from(map.values()).sort((a, b) => (parseToIsoDate(b.dischargedDate) || '').localeCompare(parseToIsoDate(a.dischargedDate) || ''));
+        localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(deduped));
+        return deduped;
+      } catch { return []; }
+    }
+
+    function saveArchiveToStorage() {
+      try { localStorage.setItem(ARCHIVE_STORAGE_KEY, JSON.stringify(state.dischargeArchive)); }
+      catch { showToast('Storage quota full — use Backup JSON.'); }
+      updateArchiveBadges();
+    }
+
+    function updateArchiveBadges() {
+      const count = state.dischargeArchive.length;
+      const amt = state.dischargeArchive.reduce((s, r) => s + (r.approvedAmount || 0), 0);
+      document.getElementById('archive-saved-count').textContent = count;
+      document.getElementById('kpi-archive-count').textContent = count;
+      document.getElementById('kpi-archive-amt').textContent = `₹${Math.round(amt).toLocaleString('en-IN')}`;
+      document.getElementById('tab-badge-archive').textContent = count;
+      populateArchiveMonthOptions();
+    }
+
+    function upsertDischargeArchive(rows, sourceTag = 'Auto-Diff') {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const map = new Map(state.dischargeArchive.map(item => [getArchiveKey(item), item]));
+      rows.forEach(r => {
+        if (!r.registrationId) return;
+        const dischargedDate = formatToDotDate(r.dischargedDate || state.metadata.reportDate);
+        const cleanSpec = sanitizeCategoryText(r.speciality);
+        const key = `${r.registrationId}__${dischargedDate}`;
+        const prev = map.get(key);
+        map.set(key, {
+          ...(prev || {}),
+          ...r,
+          speciality: cleanSpec,
+          uid: prev?.uid || r.uid || generateRowUid(),
+          dischargedDate,
+          archiveSource: prev?.archiveSource || sourceTag
+        });
+      });
+      state.dischargeArchive = Array.from(map.values()).sort((a, b) => (parseToIsoDate(b.dischargedDate) || '').localeCompare(parseToIsoDate(a.dischargedDate) || ''));
+      saveArchiveToStorage();
+    }
+
+    function populateArchiveMonthOptions() {
+      const sel = document.getElementById('filter-archive-month');
+      if (!sel) return;
+      const cur = sel.value || 'ALL';
+      const months = new Set(state.dischargeArchive.map(r => (parseToIsoDate(r.dischargedDate) || r.isoDate || '').slice(0, 7)).filter(Boolean));
+      sel.innerHTML = `<option value="ALL">All Months</option>` + Array.from(months).sort().reverse().map(ym => `<option value="${ym}">${ym}</option>`).join('');
+      if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+    }
+
+    function normalizeRecordObject(raw) {
+      const regId = String(raw['Registration ID'] || raw['Registration No'] || raw.registrationId || '').replace(/^,+|,+$/g, '').trim();
+      const rawAmt = String(raw['Preauth Approved Amount'] || raw.approvedAmount || '0').replace(/[^0-9.]/g, '');
+      const rawDate = String(raw['Preauth Initiated Date'] || raw.dateDot || state.metadata.reportDate).trim();
+      const cleanSpec = sanitizeCategoryText(raw['Category Details'] || raw.speciality || 'General Medicine');
+      return {
+        uid: raw.uid || generateRowUid(),
+        registrationId: regId,
+        patientName: String(raw['Beneficiary Name'] || raw.patientName || '').trim(),
+        caseType: String(raw['Case Type'] || raw.caseType || 'MEDICAL').toUpperCase(),
+        dateDot: formatToDotDate(rawDate),
+        dateSlash: formatToSlashDate(rawDate),
+        isoDate: parseToIsoDate(rawDate),
+        speciality: cleanSpec,
+        procedure: String(raw['Procedure Details'] || raw.procedure || '').trim(),
+        approvedAmount: parseFloat(rawAmt) || 0,
+        patientDistrict: String(raw['Patient District'] || raw.patientDistrict || state.metadata.defaultPatientDistrict).trim(),
+        dischargedDate: formatToDotDate(raw.dischargedDate || state.metadata.reportDate),
+        chargedMoney: raw.chargedMoney || 'NIL',
+        chargedComponent: raw.chargedComponent || 'NIL',
+        armName: raw.armName || state.metadata.armName,
+        empId: raw.empId || state.metadata.empId,
+        archiveSource: raw.archiveSource || 'Auto-Diff',
+        surgeryDate: '', patientSign: '', remarks: ''
+      };
+    }
+
+    function parseDelimitedText(text) {
+      const lines = text.replace(/\r\n/g, '\n').split('\n').filter(l => l.trim());
+      if (lines.length < 2) return [];
+      const delim = lines[0].includes('^') ? '^' : (lines[0].includes('\t') ? '\t' : ',');
+      const headers = lines[0].split(delim).map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const cols = line.split(delim);
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = (cols[i] || '').trim());
+        return normalizeRecordObject(obj);
+      }).filter(r => r.registrationId);
+    }
+
+    function handleFileUpload(e, target) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const rows = (ext === 'csv' || ext === 'txt')
+          ? parseDelimitedText(ev.target.result)
+          : XLSX.utils.sheet_to_json(XLSX.read(new Uint8Array(ev.target.result), { type: 'array' }).Sheets[XLSX.read(new Uint8Array(ev.target.result), { type: 'array' }).SheetNames[0]], { defval: '' }).map(normalizeRecordObject).filter(r => r.registrationId);
+        if (target === 'old') state.oldRows = rows; else state.newRows = rows;
+        document.getElementById(target === 'old' ? 'old-file-label' : 'new-file-label').innerHTML = `<strong>${escapeHtml(file.name)}</strong> (${rows.length} rows)`;
+        reprocessData(true);
+      };
+      if (ext === 'csv' || ext === 'txt') reader.readAsText(file); else reader.readAsArrayBuffer(file);
+    }
+
+    function reprocessData(notify = false) {
+      const oldMap = new Map(state.oldRows.map(r => [r.registrationId, r]));
+      const newMap = new Map(state.newRows.map(r => [r.registrationId, r]));
+
+      state.dischargeList = [];
+      const dischargedIds = new Set();
+      oldMap.forEach((r, id) => {
+        if (!newMap.has(id)) {
+          dischargedIds.add(id);
+          state.dischargeList.push({ ...r, speciality: sanitizeCategoryText(r.speciality), dischargedDate: state.metadata.reportDate, archiveSource: 'Auto-Diff' });
+        }
+      });
+      upsertDischargeArchive(state.dischargeList, 'Auto-Diff');
+
+      state.newAdmissionList = [];
+      newMap.forEach((r, id) => { if (!oldMap.has(id)) state.newAdmissionList.push({ ...r, speciality: sanitizeCategoryText(r.speciality) }); });
+
+      const excludeHd = document.getElementById('toggle-exclude-hd')?.checked ?? true;
+      state.excludedHdFromOnBed = [];
+      state.onBedList = [];
+      newMap.forEach((r, id) => {
+        if (dischargedIds.has(id)) return;
+        const cleanRow = { ...r, speciality: sanitizeCategoryText(r.speciality) };
+        if (isChronicHaemodialysisRecord(cleanRow)) {
+          state.excludedHdFromOnBed.push(cleanRow);
+          if (excludeHd) return;
+        }
+        state.onBedList.push(cleanRow);
+      });
+
+      document.getElementById('excluded-hd-badge').textContent = `${state.excludedHdFromOnBed.length} HD`;
+      const sum = (arr) => arr.reduce((a, b) => a + (b.approvedAmount || 0), 0);
+      document.getElementById('kpi-onbed-count').textContent = state.onBedList.length;
+      document.getElementById('kpi-onbed-amt').textContent = `₹${Math.round(sum(state.onBedList)).toLocaleString('en-IN')}`;
+      document.getElementById('kpi-new-count').textContent = state.newAdmissionList.length;
+      document.getElementById('kpi-new-amt').textContent = `₹${Math.round(sum(state.newAdmissionList)).toLocaleString('en-IN')}`;
+      document.getElementById('kpi-discharge-count').textContent = state.dischargeList.length;
+      document.getElementById('kpi-discharge-amt').textContent = `₹${Math.round(sum(state.dischargeList)).toLocaleString('en-IN')}`;
+      const continued = state.onBedList.filter(r => oldMap.has(r.registrationId));
+      const surgical = state.onBedList.filter(r => r.caseType.includes('SURG'));
+      const medical = state.onBedList.filter(r => !r.caseType.includes('SURG'));
+      document.getElementById('kpi-continued-count').textContent = continued.length;
+      document.getElementById('kpi-continued-amt').textContent = `₹${Math.round(sum(continued)).toLocaleString('en-IN')}`;
+      document.getElementById('kpi-surgical-count').textContent = surgical.length;
+      document.getElementById('kpi-surgical-amt').textContent = `₹${Math.round(sum(surgical)).toLocaleString('en-IN')}`;
+      document.getElementById('kpi-medical-count').textContent = medical.length;
+      document.getElementById('kpi-medical-amt').textContent = `₹${Math.round(sum(medical)).toLocaleString('en-IN')}`;
+      document.getElementById('tab-badge-onbed').textContent = state.onBedList.length;
+      document.getElementById('tab-badge-new_admission').textContent = state.newAdmissionList.length;
+      document.getElementById('tab-badge-discharge').textContent = state.dischargeList.length;
+      updateArchiveBadges();
+
+      state.auditInsights = [
+        { type: 'success', title: `Auto-Sync Complete`, detail: `${state.dischargeList.length} discharged today; ${state.dischargeArchive.length} total in Discharge Archive.` }
+      ];
+      document.getElementById('kpi-audit-count').textContent = state.auditInsights.length;
+      document.getElementById('audit-badge-count').textContent = state.auditInsights.length;
+      renderAiAuditDrawer();
+      renderCategoryFilterPills();
+      renderActiveSheet();
+      renderPatientExplorer();
+      if (notify) showToast(`Synced: ${state.onBedList.length} On-Bed | ${state.newAdmissionList.length} New | ${state.dischargeList.length} Discharged`);
+    }
+
+    function getActiveSheetArray() {
+      if (state.activeTab === 'discharge') return state.dischargeList;
+      if (state.activeTab === 'new_admission') return state.newAdmissionList;
+      if (state.activeTab === 'archive') return state.dischargeArchive;
+      return state.onBedList;
+    }
+
+    function getFilteredList(list) {
+      const q = (document.getElementById('filter-search-input').value || '').toLowerCase().trim();
+      const caseType = document.getElementById('filter-case-type').value;
+      const from = document.getElementById('filter-date-from').value;
+      const to = document.getElementById('filter-date-to').value;
+      const month = document.getElementById('filter-archive-month').value;
+      const charged = document.getElementById('filter-archive-charged').value;
+
+      return list.filter(r => {
+        const cleanSpec = sanitizeCategoryText(r.speciality);
+        if (state.selectedCategory !== 'ALL' && cleanSpec.toLowerCase() !== state.selectedCategory.toLowerCase()) return false;
+        if (q && !`${r.patientName} ${r.registrationId} ${cleanSpec} ${r.procedure} ${r.dischargedDate || ''}`.toLowerCase().includes(q)) return false;
+        if (caseType === 'SURGICAL' && !r.caseType.includes('SURG')) return false;
+        if (caseType === 'MEDICAL' && r.caseType.includes('SURG')) return false;
+        const iso = state.activeTab === 'archive' ? (parseToIsoDate(r.dischargedDate) || r.isoDate) : r.isoDate;
+        if (from && iso && iso < from) return false;
+        if (to && iso && iso > to) return false;
+        if (state.activeTab === 'archive' && month !== 'ALL' && (parseToIsoDate(r.dischargedDate) || r.isoDate || '').slice(0, 7) !== month) return false;
+        if (state.activeTab === 'archive' && charged !== 'ALL' && String(r.chargedMoney || 'NIL').toUpperCase() !== charged) return false;
+        return true;
+      });
+    }
+
+    function renderCategoryFilterPills() {
+      const list = getActiveSheetArray();
+      const counts = {};
+      list.forEach(r => {
+        const spec = sanitizeCategoryText(r.speciality || 'General Medicine');
+        counts[spec] = (counts[spec] || 0) + 1;
+      });
+      const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+      document.getElementById('category-pills-container').innerHTML =
+        `<span class="text-[11px] font-extrabold text-slate-600 uppercase mr-1">Speciality [${entries.length}]:</span>` +
+        `<button onclick="selectCategoryFilter('ALL')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border ${state.selectedCategory==='ALL'?'bg-indigo-600 text-white border-indigo-600':'bg-slate-100 text-slate-700 border-slate-200'}">All (${list.length})</button>` +
+        entries.map(([cat, c]) => `<button onclick="selectCategoryFilter('${escapeHtml(cat).replace(/'/g,"\\'")}')" class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${state.selectedCategory===cat?'bg-indigo-600 text-white border-indigo-600':'bg-indigo-50 text-indigo-900 border-indigo-200'}">${escapeHtml(cat)}: <strong>${c}</strong></button>`).join('');
+    }
+
+    const selectCategoryFilter = (cat) => { state.selectedCategory = sanitizeCategoryText(cat, 'ALL'); renderCategoryFilterPills(); renderActiveSheet(); };
+    const setCaseTypeFilter = (v) => { document.getElementById('filter-case-type').value = v; renderActiveSheet(); };
+    const clearDateFilters = () => { document.getElementById('filter-date-from').value = ''; document.getElementById('filter-date-to').value = ''; renderActiveSheet(); };
+    function resetAllFilters() {
+      state.selectedCategory = 'ALL';
+      document.getElementById('filter-search-input').value = '';
+      document.getElementById('filter-case-type').value = 'ALL';
+      document.getElementById('filter-archive-month').value = 'ALL';
+      document.getElementById('filter-archive-charged').value = 'ALL';
+      clearDateFilters();
+      selectSheetTab('onbed');
+    }
+
+    function selectSheetTab(tab) {
+      state.activeTab = tab;
+      state.selectedCategory = 'ALL';
+      state.selectedRowKeys.clear();
+      updateBulkDeleteButton();
+      document.getElementById('archive-toolbar').classList.toggle('hidden', tab !== 'archive');
+      ['onbed', 'new_admission', 'discharge', 'archive'].forEach(k => {
+        const btn = document.getElementById(`tab-btn-${k}`);
+        const card = document.getElementById(`card-${k}`);
+        btn.className = k === tab ? 'px-3.5 py-2 rounded-lg text-xs font-extrabold flex items-center gap-2 bg-white text-[#1F4E78] shadow-sm' : 'px-3.5 py-2 rounded-lg text-xs font-bold flex items-center gap-2 text-slate-700 hover:bg-white/60';
+        card?.classList.toggle('active-card', k === tab);
+      });
+      const labels = { onbed: 'Export On Bed (.XLSX)', new_admission: 'Export New Admission (.XLSX)', discharge: 'Export Discharge (.XLSX)', archive: 'Export Full Archive (.XLSX)' };
+      document.getElementById('export-current-btn-label').textContent = labels[tab];
+      renderCategoryFilterPills();
+      renderActiveSheet();
+    }
+
+    function renderActiveSheet() {
+      const target = document.getElementById('sheet-render-target');
+      const rows = getFilteredList(getActiveSheetArray());
+      document.getElementById('sheet-row-summary').textContent = `Showing ${rows.length} rows`;
+      if (!rows.length) { target.innerHTML = `<div class="py-12 text-center text-xs font-bold text-slate-500">No records match the current filter.</div>`; return; }
+
+      if (state.activeTab === 'archive') {
+        target.innerHTML = `<table class="excel-grid-table"><thead><tr class="archive-header">
+          <th class="no-print-col"><input type="checkbox" onchange="toggleSelectAllVisible(this.checked)" /></th>
+          <th>SR.</th><th>Discharged Date</th><th>Registration No</th><th>Patient Name</th><th>District</th>
+          <th>Speciality</th><th>Surgery / Therapy</th><th>Package (₹)</th><th>Charged</th><th>Component</th><th>Source</th><th class="no-print-col">ACTION</th>
+        </tr></thead><tbody>` + rows.map((r, i) => {
+          const cleanSpec = sanitizeCategoryText(r.speciality);
+          return `<tr>
+          <td class="text-center no-print-col"><input type="checkbox" ${state.selectedRowKeys.has(r.uid)?'checked':''} onchange="toggleRowSelection('${r.uid}',this.checked)" /></td>
+          <td class="text-center font-bold">${i+1}</td>
+          <td class="text-center"><input class="cell-editable text-center font-bold" value="${escapeHtml(r.dischargedDate)}" onchange="updateRowField('archive','${r.uid}','dischargedDate',this.value)" /></td>
+          <td class="text-center font-mono text-[11px]">${escapeHtml(r.registrationId)}</td>
+          <td class="font-bold"><div contenteditable="true" class="inline-cell" onblur="updateRowField('archive','${r.uid}','patientName',this.innerText.trim())">${escapeHtml(r.patientName)}</div></td>
+          <td class="text-center">${escapeHtml(r.patientDistrict)}</td>
+          <td>${escapeHtml(cleanSpec)}</td>
+          <td>${escapeHtml(r.procedure)}</td>
+          <td class="text-right font-mono font-bold">₹${Math.round(r.approvedAmount||0).toLocaleString('en-IN')}</td>
+          <td class="text-center"><select class="cell-editable text-center" onchange="updateRowField('archive','${r.uid}','chargedMoney',this.value)"><option ${r.chargedMoney==='NIL'?'selected':''}>NIL</option><option ${r.chargedMoney==='YES'?'selected':''}>YES</option></select></td>
+          <td class="text-center"><input class="cell-editable text-center" value="${escapeHtml(r.chargedComponent||'NIL')}" onchange="updateRowField('archive','${r.uid}','chargedComponent',this.value)" /></td>
+          <td class="text-center text-[10px] font-bold">${escapeHtml(r.archiveSource||'Auto-Diff')}</td>
+          <td class="text-center no-print-col"><button onclick="deleteSingleRow('archive','${r.uid}')" class="row-action-btn text-rose-600">🗑</button></td>
+        </tr>`;
+        }).join('') + `</tbody></table>`;
+        return;
+      }
+
+      if (state.activeTab === 'discharge' || state.activeTab === 'new_admission') {
+        const isDis = state.activeTab === 'discharge';
+        const key = state.activeTab;
+        target.innerHTML = `<table class="excel-grid-table"><thead><tr class="peach-header">
+          <th class="no-print-col"></th><th>SR.NO</th><th>Date</th><th>Hospital Name</th><th>Hospital ID</th><th>Patient Name</th>
+          <th>Speciality</th><th>Surgery/Therapy</th><th>Registration No</th><th>${isDis?'Discharged Date':'Actual Date'}</th><th>Charged</th><th class="no-print-col">ACTION</th>
+        </tr></thead><tbody>` + rows.map((r, i) => `<tr>
+          <td class="text-center no-print-col"><input type="checkbox" ${state.selectedRowKeys.has(r.registrationId)?'checked':''} onchange="toggleRowSelection('${r.registrationId}',this.checked)" /></td>
+          <td class="text-center font-bold">${i+1}</td>
+          <td class="text-center">${escapeHtml(state.metadata.reportDate)}</td>
+          <td>${escapeHtml(state.metadata.hospitalName)}</td>
+          <td class="text-center font-mono text-[11px]">${escapeHtml(state.metadata.hospitalId)}</td>
+          <td class="font-semibold">${escapeHtml(r.patientName)}</td>
+          <td>${escapeHtml(sanitizeCategoryText(r.speciality))}</td>
+          <td>${escapeHtml(r.procedure)}</td>
+          <td class="text-center font-mono text-[11px]">${escapeHtml(r.registrationId)}</td>
+          <td class="text-center">${escapeHtml(isDis ? r.dischargedDate : r.dateDot)}</td>
+          <td class="text-center">${escapeHtml(r.chargedMoney||'NIL')}</td>
+          <td class="text-center no-print-col"><button onclick="deleteSingleRow('${key}','${r.registrationId}')" class="row-action-btn text-rose-600">🗑</button></td>
+        </tr>`).join('') + `</tbody></table>`;
+        return;
+      }
+
+      const leaveBlank = document.getElementById('toggle-blank-arm-onbed').checked;
+      const counts = {};
+      state.onBedList.forEach(r => {
+        const spec = sanitizeCategoryText(r.speciality || 'General Medicine');
+        counts[spec] = (counts[spec] || 0) + 1;
+      });
+      const summary = Object.entries(counts).map(([k,v]) => `${k}: ${v}`).join(' | ');
+      target.innerHTML = `<table class="excel-grid-table"><thead>
+        <tr><th colspan="10" class="navy-banner py-2">MJPJAY — ON BED SHEET</th></tr>
+        <tr class="navy-sub-banner"><th colspan="3" class="text-left px-3">HOSPITAL: ${escapeHtml(state.metadata.hospitalName.split(',')[0].toUpperCase())} | ${escapeHtml(state.metadata.reportDate)}</th><th colspan="7" class="text-left px-3">CATEGORY COUNT [${state.onBedList.length}]: ${escapeHtml(summary)}</th></tr>
+        <tr class="navy-header"><th>SR.</th><th>PATIENT NAME</th><th>REGISTRATION ID</th><th>CATEGORY</th><th>PROCEDURE NAME</th><th>ACTUAL DATE</th><th>NAME OF ARM</th><th>SURGERY DATE</th><th>PATIENT SIGN</th><th>REMARKS</th></tr>
+      </thead><tbody>` + rows.map((r, i) => `<tr>
+        <td class="text-center font-bold">${i+1}</td>
+        <td class="font-bold">${escapeHtml(r.patientName)}</td>
+        <td class="text-center font-mono text-[11px]">${escapeHtml(r.registrationId)}</td>
+        <td>${escapeHtml(sanitizeCategoryText(r.speciality))}</td>
+        <td>${escapeHtml(r.procedure)}</td>
+        <td class="text-center">${escapeHtml(r.dateSlash)}</td>
+        <td class="text-center"><input class="cell-editable text-center" value="${escapeHtml(leaveBlank?'':(r.customArm||''))}" onchange="updateRowField('onbed','${r.registrationId}','customArm',this.value)" /></td>
+        <td class="text-center"><input class="cell-editable text-center" value="${escapeHtml(r.surgeryDate||'')}" onchange="updateRowField('onbed','${r.registrationId}','surgeryDate',this.value)" /></td>
+        <td class="text-center"><input class="cell-editable text-center" value="${escapeHtml(r.patientSign||'')}" onchange="updateRowField('onbed','${r.registrationId}','patientSign',this.value)" /></td>
+        <td class="text-center"><input class="cell-editable text-center" value="${escapeHtml(r.remarks||'')}" onchange="updateRowField('onbed','${r.registrationId}','remarks',this.value)" /></td>
+      </tr>`).join('') + `</tbody></table>`;
+    }
+
+    function updateRowField(listType, idOrUid, field, val) {
+      const arr = listType === 'archive' ? state.dischargeArchive : listType === 'discharge' ? state.dischargeList : listType === 'new_admission' ? state.newAdmissionList : state.onBedList;
+      const rec = arr.find(r => (listType === 'archive' ? r.uid === idOrUid : r.registrationId === idOrUid));
+      if (!rec) return;
+      rec[field] = field === 'speciality' ? sanitizeCategoryText(val) : val;
+      if (listType === 'archive') saveArchiveToStorage();
+      if (listType === 'discharge') upsertDischargeArchive([rec], 'Auto-Diff');
+    }
+
+    function toggleRowSelection(key, checked) { checked ? state.selectedRowKeys.add(key) : state.selectedRowKeys.delete(key); updateBulkDeleteButton(); }
+    function toggleSelectAllVisible(checked) {
+      getFilteredList(getActiveSheetArray()).forEach(r => toggleRowSelection(state.activeTab === 'archive' ? r.uid : r.registrationId, checked));
+      renderActiveSheet();
+    }
+    function updateBulkDeleteButton() {
+      const btn = document.getElementById('bulk-delete-btn');
+      btn.classList.toggle('hidden', state.selectedRowKeys.size === 0);
+      document.getElementById('bulk-delete-label').textContent = `Delete Selected (${state.selectedRowKeys.size})`;
+    }
+
+    function deleteSingleRow(sheetKey, idOrUid) {
+      const arr = sheetKey === 'archive' ? state.dischargeArchive : sheetKey === 'discharge' ? state.dischargeList : sheetKey === 'new_admission' ? state.newAdmissionList : state.onBedList;
+      const idx = arr.findIndex(r => (sheetKey === 'archive' ? r.uid === idOrUid : r.registrationId === idOrUid));
+      if (idx === -1) return;
+      const [removed] = arr.splice(idx, 1);
+      state.selectedRowKeys.delete(idOrUid);
+      state.lastDeletedSnapshot = { sheetKey, items: [{ index: idx, row: removed }] };
+      if (sheetKey === 'archive') saveArchiveToStorage();
+      updateBulkDeleteButton();
+      renderActiveSheet();
+      showToast(`Deleted "${removed.patientName}"`, true);
+    }
+
+    function deleteSelectedRows() {
+      const sheetKey = state.activeTab;
+      const arr = getActiveSheetArray();
+      const deleted = [];
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const k = sheetKey === 'archive' ? arr[i].uid : arr[i].registrationId;
+        if (state.selectedRowKeys.has(k)) { deleted.unshift({ index: i, row: arr[i] }); arr.splice(i, 1); }
+      }
+      state.lastDeletedSnapshot = { sheetKey, items: deleted };
+      state.selectedRowKeys.clear();
+      if (sheetKey === 'archive') saveArchiveToStorage();
+      updateBulkDeleteButton();
+      renderActiveSheet();
+      showToast(`Deleted ${deleted.length} row(s)`, true);
+    }
+
+    function undoLastDeletion() {
+      const snap = state.lastDeletedSnapshot;
+      if (!snap) return;
+      if (snap.sheetKey === 'archive_full') { state.dischargeArchive = snap.archiveSnapshot; saveArchiveToStorage(); }
+      else {
+        const arr = snap.sheetKey === 'archive' ? state.dischargeArchive : snap.sheetKey === 'discharge' ? state.dischargeList : snap.sheetKey === 'new_admission' ? state.newAdmissionList : state.onBedList;
+        snap.items.forEach(({ index, row }) => arr.splice(Math.min(index, arr.length), 0, row));
+        if (snap.sheetKey === 'archive') saveArchiveToStorage();
+      }
+      state.lastDeletedSnapshot = null;
+      renderActiveSheet();
+      showToast('Restored!');
+    }
+
+    function clearDischargeArchive() {
+      if (!state.dischargeArchive.length) return;
+      state.lastDeletedSnapshot = { sheetKey: 'archive_full', archiveSnapshot: [...state.dischargeArchive], items: [] };
+      state.dischargeArchive = [];
+      saveArchiveToStorage();
+      renderActiveSheet();
+      showToast('Archive cleared', true);
+    }
+
+    function addQuickBlankRow() {
+      const blank = normalizeRecordObject({ 'Registration ID': '20261202' + Math.floor(1e7 + Math.random()*8e7), 'Beneficiary Name': 'NEW PATIENT', archiveSource: state.activeTab === 'archive' ? 'Manual-Blank' : 'Auto-Diff' });
+      getActiveSheetArray().push(blank);
+      if (state.activeTab === 'archive') saveArchiveToStorage();
+      renderActiveSheet();
+    }
+
+    function buildFullArchiveWorksheet() {
+      const rows = getFilteredList(state.dischargeArchive);
+      const headers = ['SR.NO','Discharged Date','Registration No','Patient Name','District','Speciality','Surgery/Therapy','Preauth Date','Package (₹)','Charged','Component','Source'];
+      const ws = XLSX.utils.aoa_to_sheet([headers, ...rows.map((r, i) => [i+1, r.dischargedDate, r.registrationId, r.patientName, r.patientDistrict, sanitizeCategoryText(r.speciality), r.procedure, r.dateDot, Math.round(r.approvedAmount||0), r.chargedMoney||'NIL', r.chargedComponent||'NIL', r.archiveSource||'Auto-Diff'])]);
+      ws['!cols'] = headers.map(() => ({ wch: 20 }));
+      return ws;
+    }
+
+    function buildArchiveSummaryWorksheet() {
+      const rows = getFilteredList(state.dischargeArchive);
+      const byMonth = new Map();
+      rows.forEach(r => {
+        const ym = (parseToIsoDate(r.dischargedDate) || r.isoDate || 'Unknown').slice(0, 7);
+        const cur = byMonth.get(ym) || { count: 0, amt: 0 };
+        cur.count += 1; cur.amt += (r.approvedAmount || 0);
+        byMonth.set(ym, cur);
+      });
+      return XLSX.utils.aoa_to_sheet([['Month','Discharged Count','Package (₹)'], ...Array.from(byMonth.entries()).sort().map(([m,v]) => [m, v.count, Math.round(v.amt)])]);
+    }
+
+    function exportFullArchiveWorkbook() {
+      const wb = XLSX.utils.book_new();
+      const d = state.metadata.reportDate.replace(/[\/\\:]/g, '.');
+      XLSX.utils.book_append_sheet(wb, buildFullArchiveWorksheet(), 'Discharge Archive');
+      XLSX.utils.book_append_sheet(wb, buildArchiveSummaryWorksheet(), 'Summary');
+      XLSX.writeFile(wb, `Full_Discharge_Archive_${d}.xlsx`);
+      showToast(`Downloaded Full_Discharge_Archive_${d}.xlsx`);
+    }
+
+    function exportSingleSheet(type) {
+      if (type === 'archive') return exportFullArchiveWorkbook();
+      const wb = XLSX.utils.book_new();
+      const d = state.metadata.reportDate.replace(/[\/\\:]/g, '.');
+      if (type === 'discharge') {
+        XLSX.utils.book_append_sheet(wb, buildFullArchiveWorksheet(), 'Discharge Sheet');
+        XLSX.writeFile(wb, `Discharge_Sheet_${d}.xlsx`);
+      } else {
+        const src = type === 'new_admission' ? state.newAdmissionList : state.onBedList;
+        const rows = src.map(r => ({ ...r, speciality: sanitizeCategoryText(r.speciality) }));
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), type === 'new_admission' ? 'New Admission' : 'On Bed');
+        XLSX.writeFile(wb, `${type}_${d}.xlsx`);
+      }
+    }
+
+    const exportCurrentActiveSheet = () => exportSingleSheet(state.activeTab);
+    function exportAllSheetsWorkbook() {
+      const wb = XLSX.utils.book_new();
+      const d = state.metadata.reportDate.replace(/[\/\\:]/g, '.');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.onBedList.map(r => ({ ...r, speciality: sanitizeCategoryText(r.speciality) }))), 'On Bed Sheet');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(state.newAdmissionList.map(r => ({ ...r, speciality: sanitizeCategoryText(r.speciality) }))), 'New Admission Sheet');
+      XLSX.utils.book_append_sheet(wb, buildFullArchiveWorksheet(), 'Discharge Archive');
+      XLSX.writeFile(wb, `MJPJAY_Daily_Reports_${d}.xlsx`);
+    }
+
+    function exportArchiveJsonBackup() {
+      const cleanRecords = state.dischargeArchive.map(r => ({ ...r, speciality: sanitizeCategoryText(r.speciality) }));
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), records: cleanRecords }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Discharge_Archive_Backup.json'; a.click();
+    }
+
+    function importArchiveJsonBackup(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const data = JSON.parse(ev.target.result);
+        upsertDischargeArchive(Array.isArray(data) ? data : (data.records || []), 'Imported-JSON');
+        renderCategoryFilterPills(); renderActiveSheet();
+        showToast('Archive JSON merged & sanitized!');
+      };
+      reader.readAsText(file);
+    }
+
+    function openAddPatientModalForActiveSheet() {
+      const sel = document.getElementById('manual-target-sheet');
+      sel.value = state.activeTab === 'archive' ? 'archive_only' : state.activeTab === 'discharge' ? 'discharge' : 'onbed';
+      toggleNewPatientModal(true);
+    }
+
+    function handleAddManualPatient(e) {
+      e.preventDefault();
+      const rec = normalizeRecordObject({
+        'Registration ID': document.getElementById('manual-reg-id').value,
+        'Beneficiary Name': document.getElementById('manual-patient-name').value,
+        'Patient District': document.getElementById('manual-patient-district').value,
+        'Category Details': document.getElementById('manual-speciality').value,
+        'Case Type': document.getElementById('manual-case-type').value,
+        'Procedure Details': document.getElementById('manual-procedure').value,
+        'Preauth Initiated Date': document.getElementById('manual-date').value,
+        'Preauth Approved Amount': document.getElementById('manual-amount').value,
+        archiveSource: 'Manual'
+      });
+      const target = document.getElementById('manual-target-sheet').value;
+      if (target === 'archive_only') upsertDischargeArchive([rec], 'Manual');
+      else if (target === 'discharge') { state.oldRows.push(rec); upsertDischargeArchive([rec], 'Manual'); }
+      else state.newRows.push(rec);
+      reprocessData(false); toggleNewPatientModal(false); e.target.reset();
+    }
+
+    function onHbpProcedureSelect(val) {
+      const pkg = HBP_2025_MH_PACKAGES.find(p => `[${p.code}] ${p.procedure}` === val || p.procedure === val);
+      if (!pkg) return;
+      document.getElementById('manual-procedure').value = pkg.procedure;
+      document.getElementById('manual-speciality').value = sanitizeCategoryText(pkg.speciality);
+      document.getElementById('manual-case-type').value = pkg.caseType;
+      document.getElementById('manual-amount').value = pkg.rate;
+      document.getElementById('hbp-rate-hint').textContent = `Matched ${pkg.code} • ₹${pkg.rate.toLocaleString('en-IN')} (${pkg.los})`;
+    }
+
+    function renderHbpCatalogList() {
+      const q = (document.getElementById('hbp-search-input').value || '').toLowerCase();
+      const spec = document.getElementById('hbp-speciality-filter').value;
+      const list = HBP_2025_MH_PACKAGES.filter(p => (spec === 'ALL' || sanitizeCategoryText(p.speciality) === spec) && (!q || `${p.code} ${p.procedure} ${p.speciality}`.toLowerCase().includes(q)));
+      document.getElementById('hbp-catalog-count').textContent = `${list.length} packages`;
+      document.getElementById('hbp-catalog-list').innerHTML = list.map(p => `<div class="p-3 rounded-xl border flex justify-between items-center"><div><span class="font-mono font-bold text-[#1F4E78]">${p.code}</span> • <strong>${escapeHtml(p.procedure)}</strong><div class="text-[11px] text-slate-500">${escapeHtml(sanitizeCategoryText(p.speciality))}</div></div><button onclick="useHbpPackageInModal('${p.code}')" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-xs">₹${p.rate.toLocaleString('en-IN')} +</button></div>`).join('');
+    }
+
+    function useHbpPackageInModal(code) {
+      toggleHbpCatalogDrawer(false); openAddPatientModalForActiveSheet();
+      onHbpProcedureSelect(HBP_2025_MH_PACKAGES.find(p => p.code === code)?.procedure || '');
+    }
+
+    function renderPatientExplorer() {
+      const rows = (document.getElementById('explorer-dataset-filter').value === 'OLD' ? state.oldRows : state.newRows);
+      document.getElementById('patient-explorer-grid').innerHTML = rows.map(r => `<div class="border rounded-xl p-3.5 bg-slate-50/40"><div class="font-extrabold text-xs">${escapeHtml(r.patientName)}</div><div class="text-[11px] font-mono text-slate-500">${escapeHtml(r.registrationId)}</div><div class="text-[11px] text-indigo-700 font-bold mt-1">${escapeHtml(sanitizeCategoryText(r.speciality))}</div><div class="text-[11px] text-slate-600 mt-0.5">${escapeHtml(r.procedure)}</div></div>`).join('');
+    }
+
+    function renderAiAuditDrawer() {
+      document.getElementById('ai-audit-content').innerHTML = state.auditInsights.map(a => `<div class="p-3.5 rounded-xl border bg-indigo-50 border-indigo-200"><div class="font-bold">${escapeHtml(a.title)}</div><div class="text-[11px] mt-1">${escapeHtml(a.detail)}</div></div>`).join('');
+    }
+
+    function copyWhatsAppSummary() {
+      const txt = `MJPJAY Report (${state.metadata.reportDate})\nOn-Bed: ${state.onBedList.length} | New: ${state.newAdmissionList.length} | Discharged: ${state.dischargeList.length} | Archive: ${state.dischargeArchive.length}`;
+      navigator.clipboard?.writeText(txt);
+      showToast('WhatsApp summary copied!');
+    }
+
+    function updateMetadataFromBar() {
+      state.metadata.reportDate = document.getElementById('meta-report-date').value.trim() || '02.12.2026';
+      state.metadata.hospitalName = document.getElementById('meta-hospital-name').value.trim();
+      state.metadata.hospitalId = document.getElementById('meta-hospital-id').value.trim();
+      state.metadata.hospitalDistrict = document.getElementById('meta-district').value.trim();
+      state.metadata.armName = document.getElementById('meta-arm-name').value.trim();
+      state.metadata.empId = document.getElementById('meta-emp-id').value.trim();
+      document.getElementById('subheader-report-date').textContent = state.metadata.reportDate;
+      document.getElementById('subheader-emp-id').textContent = state.metadata.empId;
+      renderActiveSheet();
+    }
+
+    function saveSettingsModal() {
+      state.metadata.userName = document.getElementById('set-user-name').value.trim();
+      state.metadata.bannerTitle = document.getElementById('set-banner-title').value.trim();
+      state.metadata.hospitalName = document.getElementById('set-sheet-hosp-name').value.trim();
+      state.metadata.hospitalId = document.getElementById('set-sheet-hosp-id').value.trim();
+      state.metadata.hospitalDistrict = document.getElementById('set-hosp-district').value.trim();
+      state.metadata.armName = document.getElementById('set-arm-name').value.trim();
+      state.metadata.empId = document.getElementById('set-emp-id').value.trim();
+      document.getElementById('header-user-name').textContent = state.metadata.userName;
+      document.getElementById('subheader-hospital-banner').textContent = state.metadata.bannerTitle;
+      ['hospitalName','hospitalId','hospitalDistrict','armName','empId'].forEach((k, i) => {
+        const ids = ['meta-hospital-name','meta-hospital-id','meta-district','meta-arm-name','meta-emp-id'];
+        document.getElementById(ids[i]).value = state.metadata[k];
+      });
+      updateMetadataFromBar(); toggleSettingsModal(false); showToast('Settings saved');
+    }
+
+    function loadSampleDataset() {
+      state.oldRows = parseDelimitedText(SAMPLE_OLD_CSV);
+      state.newRows = parseDelimitedText(SAMPLE_NEW_CSV);
+      reprocessData(true);
+    }
+
+    const onSchemeChange = (s) => showToast(`Scheme: ${s}`);
+    const changeFontScale = (d) => { state.fontScale = Math.min(1.25, Math.max(0.85, state.fontScale + d)); document.documentElement.style.setProperty('--font-scale', state.fontScale.toFixed(2)); };
+    const resetFontScale = () => { state.fontScale = 1; document.documentElement.style.setProperty('--font-scale', '1'); };
+    const toggleAiDrawer = (s) => document.getElementById('ai-audit-drawer').classList.toggle('hidden', !s);
+    const toggleNewPatientModal = (s) => document.getElementById('new-patient-modal').classList.toggle('hidden', !s);
+    const toggleSettingsModal = (s) => document.getElementById('settings-modal').classList.toggle('hidden', !s);
+    const toggleHbpCatalogDrawer = (s) => { document.getElementById('hbp-catalog-drawer').classList.toggle('hidden', !s); if (s) renderHbpCatalogList(); };
+
+    let toastTimer;
+    function showToast(msg, allowUndo = false) {
+      document.getElementById('toast-text').textContent = msg;
+      document.getElementById('toast-undo-btn').classList.toggle('hidden', !allowUndo);
+      const el = document.getElementById('toast-container');
+      el.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('opacity-0', 'translate-y-2'), allowUndo ? 6000 : 3200);
+    }
+
+    function initPortalApp() {
+      document.getElementById('mjpjay-specialities-list').innerHTML = MASTER_MJPJAY_CATEGORIES.map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+      document.getElementById('hbp-2025-procedures-list').innerHTML = HBP_2025_MH_PACKAGES.map(p => `<option value="[${p.code}] ${escapeHtml(p.procedure)}"></option>`).join('');
+      document.getElementById('hbp-speciality-filter').innerHTML = `<option value="ALL">All Specialities</option>` + [...new Set(HBP_2025_MH_PACKAGES.map(p => sanitizeCategoryText(p.speciality)))].map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      state.dischargeArchive = loadArchiveFromStorage();
+      updateArchiveBadges();
+      loadSampleDataset();
+    }
+
+    if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', initPortalApp);
+    else initPortalApp();
+  </script>
+</body>
+</html>
